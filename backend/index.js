@@ -1,8 +1,10 @@
 const express = require('express');
+const cors = require('cors');
 require('dotenv').config();
 const db = require('./config/db'); // Importamos nuestra conexión a MySQL
 
 const app = express();
+app.use(cors());
 
 // Middleware global: permite que Express entienda los JSON que envían los usuarios
 

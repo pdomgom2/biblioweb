@@ -1,4 +1,3 @@
-// controllers/librosController.js
 const db = require('../config/db'); // Conexión a la BDD
 
 // 1. Listar libros con filtros dinámicos (GET /api/libros)

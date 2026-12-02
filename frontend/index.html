@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiblioWeb - Catálogo de Libros</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+  <!-- Barra de navegación -->
+
+  <nav class="bg-blue-700 text-white p-4 shadow">
+    <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <a href="index.html" class="text-xl font-bold">BiblioWeb</a>
+
+      <div class="flex items-center gap-4 text-sm">
+        <span id="saludo-usuario" class="font-medium"></span>
+        <a id="link-cuenta" href="mi-cuenta.html" class="hidden bg-blue-800 hover:bg-blue-900 px-3 py-1.5 rounded">
+          Mi Cuenta
+        </a>
+        <button id="btn-sesion" onclick="gestionarSesion()" class="bg-white text-blue-700 font-semibold px-3 py-1.5 rounded hover:bg-gray-100">
+          Iniciar sesión
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenido principal -->
+
+  <main class="max-w-5xl mx-auto p-6">
+
+    <h1 class="text-2xl font-bold text-gray-800 mb-4">Catálogo de Libros</h1>
+
+    <!-- Barra de búsqueda y filtro por género -->
+
+    <div class="bg-white p-4 rounded-lg shadow mb-6 flex flex-col sm:flex-row gap-3">
+      <input type="text" id="busqueda" placeholder="Buscar por título o autor..."
+        oninput="cargarLibros()"
+        class="flex-1 px-3 py-2 border rounded" />
+
+      <select id="filtro-genero" onchange="cargarLibros()" class="px-3 py-2 border rounded bg-white">
+        <option value="">Todos los géneros</option>
+        <option value="Novela">Novela</option>
+        <option value="Ciencia Ficción">Ciencia Ficción</option>
+        <option value="Fantasía">Fantasía</option>
+        <option value="Historia">Historia</option>
+        <option value="Tecnología">Tecnología</option>
+      </select>
+    </div>
+
+    <!-- Caja de avisos (préstamo o reserva realizada / errores) -->
+
+    <div id="alerta" class="hidden mb-4 p-3 rounded text-sm font-medium"></div>
+
+    <!-- Rejilla donde JavaScript pintará las tarjetas de libros -->
+
+    <div id="lista-libros" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+
+    // 1. Configurar la barra superior según si el usuario inició sesión
+
+    function actualizarBarraUsuario() {
+      const token = obtenerToken();
+      const usuarioGuardado = localStorage.getItem('usuario');
+      const saludo = document.getElementById('saludo-usuario');
+      const linkCuenta = document.getElementById('link-cuenta');
+      const btnSesion = document.getElementById('btn-sesion');
+
+      if (token && usuarioGuardado) {
+
+        const usuario = JSON.parse(usuarioGuardado);
+        saludo.textContent = 'Hola, ' + usuario.nombre;
+        linkCuenta.classList.remove('hidden');
+        btnSesion.textContent = 'Cerrar sesión';
+
+      } else {
+
+        saludo.textContent = 'Modo invitado';
+        linkCuenta.classList.add('hidden');
+        btnSesion.textContent = 'Iniciar sesión';
+
+      }
+
+    }
+
+    function gestionarSesion() {
+
+      if (obtenerToken()) {
+
+        cerrarSesion();
+
+      } else {
+
+        window.location.href = 'login.html';
+
+      }
+
+    }
+
+    // 2. Mostrar mensajes de confirmación o error
+
+    function mostrarAlerta(texto, esError) {
+
+      const alerta = document.getElementById('alerta');
+      alerta.textContent = texto;
+
+      if (esError) {
+
+        alerta.className = 'mb-4 p-3 rounded text-sm font-medium bg-red-100 text-red-700';
+
+      } else {
+
+        alerta.className = 'mb-4 p-3 rounded text-sm font-medium bg-green-100 text-green-700';
+
+      }
+
+    }
+
+    // 3. Cargar y filtrar libros desde GET /api/libros
+
+    async function cargarLibros() {
+
+      const textoBusqueda = document.getElementById('busqueda').value;
+      const generoSeleccionado = document.getElementById('filtro-genero').value;
+
+      // Construimos los parámetros de la URL (?q=...&genero=...)
+
+      const params = new URLSearchParams();
+      if (textoBusqueda) params.append('q', textoBusqueda);
+      if (generoSeleccionado) params.append('genero', generoSeleccionado);
+
+      const respuesta = await fetch(API_URL + '/libros?' + params.toString());
+      const resultado = await respuesta.json();
+      const libros = resultado.data;
+
+      const contenedor = document.getElementById('lista-libros');
+      contenedor.innerHTML = '';
+
+      if (libros.length === 0) {
+
+        contenedor.innerHTML = '<p class="text-gray-500 col-span-3">No se encontraron libros con esos filtros.</p>';
+        return;
+
+      }
+
+      libros.forEach(function(libro) {
+
+        const hayStock = libro.stock_disponible > 0;
+
+        // Elegimos el texto y color del botón según haya ejemplares o no
+
+        let botonHtml = '';
+        if (hayStock) {
+
+          botonHtml = `<button onclick="solicitarLibro(${libro.id}, 'prestamos')"
+            class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded font-medium">
+            Pedir préstamo
+          </button>`;
+
+        } else {
+
+          botonHtml = `<button onclick="solicitarLibro(${libro.id}, 'reservas')"
+            class="w-full mt-4 bg-amber-500 hover:bg-amber-600 text-white py-2 rounded font-medium">
+            Reservar (Lista de espera)
+          </button>`;
+
+        }
+
+        // Dibujamos la tarjeta del libro
+
+        contenedor.innerHTML += `
+          <div class="bg-white p-5 rounded-lg shadow flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                ${libro.genero}
+              </span>
+              <h2 class="text-lg font-bold text-gray-800 mt-2">${libro.titulo}</h2>
+              <p class="text-sm text-gray-600">Autor: ${libro.autor}</p>
+              <p class="text-sm mt-2 ${hayStock ? 'text-green-600' : 'text-red-600'} font-medium">
+                Disponibles: ${libro.stock_disponible}
+              </p>
+            </div>
+            ${botonHtml}
+          </div>
+        `;
+      });
+    }
+
+    // 4. Pedir préstamo o reservar (POST /api/prestamos o POST /api/reservas)
+
+    async function solicitarLibro(libroId, tipoAccion) {
+
+      const token = obtenerToken();
+
+      if (!token) {
+
+        mostrarAlerta('Debes iniciar sesión para pedir un préstamo o hacer una reserva.', true);
+        return;
+
+      }
+
+      const respuesta = await fetch(API_URL + '/' + tipoAccion, {
+
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ libro_id: libroId })
+
+      });
+
+      const datos = await respuesta.json();
+
+      if (respuesta.ok) {
+
+        mostrarAlerta(datos.mensaje, false);
+        cargarLibros(); // Recargamos para actualizar el número de disponibles
+
+      } else {
+
+        mostrarAlerta(datos.mensaje || datos.error || 'No se pudo completar la operación.', true);
+
+      }
+      
+    }
+
+    // Ejecutar al abrir la página
+    actualizarBarraUsuario();
+    cargarLibros();
+  </script>
+</body>
+</html>
