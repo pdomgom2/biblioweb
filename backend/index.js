@@ -39,16 +39,18 @@ app.listen(PORT, () => {
 
 });
 
-// Importar las rutas (junto al resto de tus imports)
+// Importar las rutas
 
 const authRoutes = require('./routes/authRoutes');
 const librosRoutes = require('./routes/librosRoutes');
 const prestamosRoutes = require('./routes/prestamosRoutes');
 const reservasRoutes = require('./routes/reservasRoutes');
+const cuentaRoutes = require('./routes/cuentaRoutes');
 
-// Usar las rutas (debajo de app.use(express.json()))
+// Usar las rutas
 
 app.use('/api/auth', authRoutes);
 app.use('/api/libros', librosRoutes);
 app.use('/api/prestamos', prestamosRoutes);
 app.use('/api/reservas', reservasRoutes);
+app.use('/api', cuentaRoutes);

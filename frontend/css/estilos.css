@@ -1,0 +1,16 @@
+/* Estados (verde, amarillo y rojo) según los días que falten para devolver el libro */
+
+.verde {
+    color: green;
+    font-weight: bold;
+}
+
+.amarillo {
+    color: yellow;
+    font-weight: bold;
+}
+
+.rojo {
+    color: red;
+    font-weight: bold;
+}

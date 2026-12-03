@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Cuenta - BiblioWeb</title>
+
+    <!-- Enlace a la hoja de estilos CSS -->
+
+    <link rel="stylesheet" href="css/estilos.css">
+
+</head>
+
+<body>
+    <header>
+        <h1>Mi Cuenta</h1>
+        <nav>
+            <a href="index.html">Volver al catálogo</a>
+            <button id="btn-cerrar-sesion">Cerrar sesión</button>
+        </nav>
+    </header>
+
+    <main>
+        <section>
+            <h2>Mis préstamos</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Libro</th>
+                        <th>Fecha de devolución</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <!-- Introducir las filas de préstamos -->
+
+                <tbody id="cuerpo-prestamos"></tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Mis reservas</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Libro</th>
+                        <th>Fecha de reserva</th>
+                    </tr>
+                </thead>
+                
+                <!-- Introducir las filas de reservas -->
+
+                <tbody id="cuerpo-reservas"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- 2. Enlace al archivo .js -->
+
+    <script src="js/cuentaPersonal.js"></script>
+
+</body>
+</html>
